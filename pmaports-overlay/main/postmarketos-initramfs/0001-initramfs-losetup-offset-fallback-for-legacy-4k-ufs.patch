@@ -1,0 +1,24 @@
+diff --git a/main/postmarketos-initramfs/init_functions.sh b/main/postmarketos-initramfs/init_functions.sh
+index 1516d617dd..8471655fe6 100644
+--- a/main/postmarketos-initramfs/init_functions.sh
++++ b/main/postmarketos-initramfs/init_functions.sh
+@@ -377,6 +377,19 @@ mount_subpartitions() {
+ 	# Subpartition init uses losetup, so make sure the loop module is loaded.
+ 	modprobe loop 2>/dev/null || true
+ 
++	# Linux 3.18 lacks LOOP_SET_DIRECT_IO (4.4+) and LOOP_SET_BLOCK_SIZE (4.14+),
++	# BusyBox fdisk fails to parse 4K-sector GPT, and kpartx blocks on udevd in stage-1 mdev.
++	# Map 4K-sector GPT subpartitions directly via losetup -o (supported since Linux 2.0).
++	if [ -b /dev/sda14 ]; then
++		echo "Mapping /dev/sda14 subpartitions via losetup -o"
++		losetup -f -o 8388608 --sizelimit 503316480 /dev/sda14 2>/dev/null || true
++		losetup -f -o 511705088 /dev/sda14 2>/dev/null || true
++		find_root_partition
++		if [ -n "$PMOS_ROOT" ]; then
++			return
++		fi
++	fi
++
+ 	find_root_partition
+ 	while [ -z "$PMOS_ROOT" ]; do
+ 		partitions="$android_parts $(grep -v "loop\|ram" < /proc/diskstats |\

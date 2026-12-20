@@ -3,7 +3,7 @@ maintainer="Soleil <2065yusufkurt@gmail.com>"
 pkgname=device-samsung-herolte
 pkgdesc="Samsung Galaxy S7"
 pkgver=4
-pkgrel=6
+pkgrel=7
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -11,13 +11,14 @@ options="!check !archcheck"
 depends="
 	firmware-samsung-hero
 	linux-samsung-herolte
+	kpartx
 	mkbootimg
 	msm-fb-refresher
 	postmarketos-base
 	postmarketos-base-downstream
 "
 makedepends="devicepkg-dev"
-source="deviceinfo kernel-cmdline.conf initfs-hook.sh"
+source="deviceinfo kernel-cmdline.conf initfs-hook.sh 10-herolte-rndis.start kpartx.files"
 
 build() {
 	devicepkg_build $startdir $pkgname
@@ -25,10 +26,14 @@ build() {
 
 package() {
 	devicepkg_package $startdir $pkgname
+	install -Dm755 "$srcdir/10-herolte-rndis.start" "$pkgdir/etc/local.d/10-herolte-rndis.start"
+	install -Dm644 "$srcdir/kpartx.files" "$pkgdir/usr/share/mkinitfs/files/50-herolte-kpartx.files"
 }
 
 sha512sums="
 5ce6ea511e14a22a5725386e7417bc8ff30cf7509d8ee65b9545ee3b4aeb69be69083baaa6ebef072badd2f53cb554d2fbe899a63049c99201d57ed5584094aa  deviceinfo
 91de580a0697d70d4cef72463a62d35a86c8315be550b9eb7dad0ea6918f8fe4a042805eee3c92452443451671908981365386d3f4355ed9fdde148616a8a13c  kernel-cmdline.conf
 5a7be3cb8835ffb3783fcd4539de04f7f006c726ac9aea35cdca9e90b2877dc36cf4e314851bf9078f4b2dac061b7265866792d92a79f5232c56a0e17f7910b1  initfs-hook.sh
+27d7d47863db1b90fb35755a1e98a968455285ac5441c80ee3f0eb1da3f98bbe3cc588979fef22c7cab0a52716750f60c2bf90f172ef31788b320bb464bad620  10-herolte-rndis.start
+47b4789338998111abc41a016f96e618e519bfb022eb341c71c055a88e8c13061f9369b50c3491d4a88b18c7049a0995afc25dd0c886247e0bd8448efcc6680a  kpartx.files
 "

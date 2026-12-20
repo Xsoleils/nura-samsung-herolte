@@ -1,0 +1,9 @@
+#!/bin/sh
+if [ -d /sys/class/net/rndis0 ]; then
+    ip addr replace 172.16.42.1/24 dev rndis0 2>/dev/null || true
+    ip link set rndis0 up 2>/dev/null || true
+    if command -v unudhcpd >/dev/null 2>&1; then
+        pgrep -f "unudhcpd -i rndis0" >/dev/null 2>&1 || \
+            unudhcpd -i rndis0 -s 172.16.42.1 -c 172.16.42.2 >/dev/null 2>&1 &
+    fi
+fi

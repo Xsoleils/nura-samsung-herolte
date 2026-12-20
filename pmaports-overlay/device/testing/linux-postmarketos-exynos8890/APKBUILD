@@ -1,0 +1,70 @@
+# Reference: <https://postmarketos.org/vendorkernel>
+# Draft testing-tier close-to-mainline kernel package for Samsung Exynos 8890 (herolte / hero2lte)
+# NOTE: Nura `testing` requires LLVM=1 compilation and passing `pmbootstrap kconfig check`.
+maintainer="Soleil <2065yusufkurt@gmail.com>"
+pkgname=linux-postmarketos-exynos8890
+pkgver=6.18.0
+pkgrel=0
+_commit="53c95e0e"
+pkgdesc="Close-to-mainline kernel for Samsung Exynos 8890 devices (Exynos-Theseus)"
+url="https://github.com/Exynos-Theseus/linux"
+arch="aarch64"
+_carch="arm64"
+_flavor="${pkgname#linux-}"
+license="GPL-2.0-only"
+makedepends="
+	bc
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	pahole
+	perl
+	postmarketos-installkernel
+	python3
+	zstd
+"
+_config="config-$_flavor.$arch"
+source="
+	$pkgname-$_commit.tar.gz::$url/archive/$_commit.tar.gz
+	$_config
+"
+options="
+	!check
+	!strip
+	!tracedeps
+	pmb:cross-native
+"
+builddir="$srcdir/linux-$_commit"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/$_config" .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1))-postmarketOS"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+	make install modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_PATH="$pkgdir"/boot \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_DTBS_PATH="$pkgdir/boot/dtbs"
+
+	rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+}

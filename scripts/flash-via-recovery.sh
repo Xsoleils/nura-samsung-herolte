@@ -15,6 +15,13 @@ for f in "$BOOT_IMG" "$ROOTFS_IMG"; do
     fi
 done
 
+if file "$ROOTFS_IMG" | grep -qi "Android sparse image"; then
+    echo "Detected Android sparse rootfs image; converting via simg2img..."
+    RAW_TMP="${ROOTFS_IMG%.img}.raw.img"
+    simg2img "$ROOTFS_IMG" "$RAW_TMP"
+    ROOTFS_IMG="$RAW_TMP"
+fi
+
 echo "Checking Recovery ADB connection..."
 "$ADB" devices -l | grep -q "recovery" || {
     echo "ERROR: phone is not detected in recovery mode." >&2

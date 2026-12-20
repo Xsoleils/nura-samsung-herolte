@@ -1,0 +1,22 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+# Mainline Linux 6.18 (Exynos-Theseus + uniLoader) deviceinfo for Samsung Galaxy S7 (SM-G930F)
+
+deviceinfo_format_version="0"
+deviceinfo_name="Samsung Galaxy S7"
+deviceinfo_manufacturer="Samsung"
+deviceinfo_codename="samsung-herolte"
+deviceinfo_year="2016"
+deviceinfo_arch="aarch64"
+
+# Device related
+deviceinfo_chassis="handset"
+deviceinfo_drm="true"
+deviceinfo_external_storage="true"
+deviceinfo_screen_width="1440"
+deviceinfo_screen_height="2560"
+deviceinfo_dtb="exynos/exynos8890-herolte"
+
+# Bootloader related (microSD rootfs + uniLoader-wrapped BOOT partition)
+deviceinfo_boot_filesystem="ext2"
+deviceinfo_flash_method="none"
+deviceinfo_initfs_compression="gzip"

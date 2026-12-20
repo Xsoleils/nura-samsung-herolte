@@ -1,0 +1,30 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Draft testing-tier mainline device package for Samsung Galaxy S7 (herolte / SM-G930F)
+maintainer="Soleil <2065yusufkurt@gmail.com>"
+pkgname=device-samsung-herolte
+pkgdesc="Samsung Galaxy S7 (mainline)"
+pkgver=5
+pkgrel=0
+url="https://nura.eco"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	firmware-samsung-hero
+	linux-postmarketos-exynos8890
+	mesa-dri-gallium
+	postmarketos-base
+"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}

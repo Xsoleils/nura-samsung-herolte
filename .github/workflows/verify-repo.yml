@@ -1,0 +1,46 @@
+name: Verify Repository
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Validate Scripts, Patches & APKBUILDs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Shell script syntax check
+        run: |
+          for f in scripts/*.sh pmaports-overlay/device/downstream/device-samsung-herolte/*.sh pmaports-overlay/device/downstream/device-samsung-herolte/*.start; do
+            [ -f "$f" ] || continue
+            echo "Checking $f"
+            bash -n "$f"
+          done
+
+      - name: Verify APKBUILD and deviceinfo presence
+        run: |
+          for p in \
+            pmaports-overlay/device/downstream/device-samsung-herolte/APKBUILD \
+            pmaports-overlay/device/downstream/device-samsung-herolte/deviceinfo \
+            pmaports-overlay/device/downstream/linux-samsung-herolte/APKBUILD \
+            pmaports-overlay/device/downstream/firmware-samsung-hero/APKBUILD \
+            pmaports-overlay/device/testing/device-samsung-herolte/APKBUILD \
+            pmaports-overlay/device/testing/device-samsung-herolte/deviceinfo \
+            pmaports-overlay/device/testing/linux-postmarketos-exynos8890/APKBUILD \
+            docs/MAINLINE_618_RESEARCH.md \
+            docs/HEROLTE_DTS_GAP_ANALYSIS.md; do
+            test -s "$p" || { echo "Missing or empty: $p"; exit 1; }
+          done
+          grep -q 'deviceinfo_rootfs_image_sector_size="4096"' pmaports-overlay/device/downstream/device-samsung-herolte/deviceinfo
+          grep -q 'LLVM=1' pmaports-overlay/device/testing/linux-postmarketos-exynos8890/APKBUILD
+          echo "All repository integrity checks passed."
