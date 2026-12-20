@@ -3,7 +3,7 @@ maintainer="Soleil <2065yusufkurt@gmail.com>"
 pkgname=device-samsung-herolte
 pkgdesc="Samsung Galaxy S7"
 pkgver=4
-pkgrel=5
+pkgrel=6
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -28,7 +28,7 @@ package() {
 }
 
 sha512sums="
-36305125aba821ab49cb87d739388c54de537c75885642bebfdbff6f91aa70f7797c3b3b98c72c1e7d36ce84cab62d7a22a288f27cffc6cb30058ab1c88ee98c  deviceinfo
-cc3d062ede68183f4ee6b20a357b5ae0ae67d30c5ea664b460e638f907d3031c05f3cc918cf80516a9af10102cf858f1290b3df0974da9f724b902528beb0ecd  kernel-cmdline.conf
+5ce6ea511e14a22a5725386e7417bc8ff30cf7509d8ee65b9545ee3b4aeb69be69083baaa6ebef072badd2f53cb554d2fbe899a63049c99201d57ed5584094aa  deviceinfo
+91de580a0697d70d4cef72463a62d35a86c8315be550b9eb7dad0ea6918f8fe4a042805eee3c92452443451671908981365386d3f4355ed9fdde148616a8a13c  kernel-cmdline.conf
 5a7be3cb8835ffb3783fcd4539de04f7f006c726ac9aea35cdca9e90b2877dc36cf4e314851bf9078f4b2dac061b7265866792d92a79f5232c56a0e17f7910b1  initfs-hook.sh
 "
