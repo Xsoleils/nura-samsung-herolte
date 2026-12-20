@@ -1,0 +1,120 @@
+--- a/net/ipv4/syncookies.c
++++ b/net/ipv4/syncookies.c
+@@ -289,7 +289,11 @@
+ 
+ 	/* check for timestamp cookie support */
+ 	memset(&tcp_opt, 0, sizeof(tcp_opt));
+-	tcp_parse_options(skb, &tcp_opt, 0, NULL);
++	tcp_parse_options(skb, &tcp_opt,
++#ifdef CONFIG_MPTCP
++			  NULL,
++#endif
++			  0, NULL);
+ 
+ 	if (!cookie_check_timestamp(&tcp_opt, sock_net(sk), &ecn_ok))
+ 		goto out;
+--- a/net/ipv6/syncookies.c
++++ b/net/ipv6/syncookies.c
+@@ -182,8 +182,8 @@
+ 	/* check for timestamp cookie support */
+ 	memset(&tcp_opt, 0, sizeof(tcp_opt));
+ 	tcp_parse_options(skb, &tcp_opt, 
+-#ifdef CONFIG_MPTCP					
+-		&mopt, 
++#ifdef CONFIG_MPTCP
++		NULL,
+ #endif
+ 			0, NULL);
+ 
+--- a/net/mptcp/mptcp_ipv4.c
++++ b/net/mptcp/mptcp_ipv4.c
+@@ -87,28 +87,15 @@
+ 	mptcp_rsk(req)->is_sub = 0;
+ 	inet_rsk(req)->mptcp_rqsk = 1;
+ 
+-	/* In case of SYN-cookies, we wait for the isn to be generated - it is
+-	 * input to the key-generation.
+-	 */
+-	if (!want_cookie)
+-		mptcp_reqsk_init(req, skb, false);
++	if (want_cookie) {
++		inet_rsk(req)->mptcp_rqsk = 0;
++		return 0;
++	}
++	mptcp_reqsk_init(req, skb, false);
+ 
+ 	return 0;
+ }
+ 
+-#ifdef CONFIG_SYN_COOKIES
+-static u32 mptcp_v4_cookie_init_seq(struct request_sock *req, struct sock *sk,
+-				    const struct sk_buff *skb, __u16 *mssp)
+-{
+-	__u32 isn = cookie_v4_init_sequence(req, sk, skb, mssp);
+-
+-	tcp_rsk(req)->snt_isn = isn;
+-
+-	mptcp_reqsk_init(req, skb, true);
+-
+-	return isn;
+-}
+-#endif
+ 
+ static int mptcp_v4_join_init_req(struct request_sock *req, struct sock *sk,
+ 				  struct sk_buff *skb, bool want_cookie)
+@@ -474,9 +461,6 @@
+ 
+ 	mptcp_request_sock_ipv4_ops = tcp_request_sock_ipv4_ops;
+ 	mptcp_request_sock_ipv4_ops.init_req = mptcp_v4_init_req;
+-#ifdef CONFIG_SYN_COOKIES
+-	mptcp_request_sock_ipv4_ops.cookie_init_seq = mptcp_v4_cookie_init_seq;
+-#endif
+ 	mptcp_join_request_sock_ipv4_ops = tcp_request_sock_ipv4_ops;
+ 	mptcp_join_request_sock_ipv4_ops.init_req = mptcp_v4_join_init_req;
+ 	mptcp_join_request_sock_ipv4_ops.queue_hash_add = mptcp_v4_reqsk_queue_hash_add;
+--- a/net/mptcp/mptcp_ipv6.c
++++ b/net/mptcp/mptcp_ipv6.c
+@@ -102,28 +102,15 @@
+ 	mptcp_rsk(req)->is_sub = 0;
+ 	inet_rsk(req)->mptcp_rqsk = 1;
+ 
+-	/* In case of SYN-cookies, we wait for the isn to be generated - it is
+-	 * input to the key-generation.
+-	 */
+-	if (!want_cookie)
+-		mptcp_reqsk_init(req, skb, false);
++	if (want_cookie) {
++		inet_rsk(req)->mptcp_rqsk = 0;
++		return 0;
++	}
++	mptcp_reqsk_init(req, skb, false);
+ 
+ 	return 0;
+ }
+ 
+-#ifdef CONFIG_SYN_COOKIES
+-static u32 mptcp_v6_cookie_init_seq(struct request_sock *req, struct sock *sk,
+-				    const struct sk_buff *skb, __u16 *mssp)
+-{
+-	__u32 isn = cookie_v6_init_sequence(req, sk, skb, mssp);
+-
+-	tcp_rsk(req)->snt_isn = isn;
+-
+-	mptcp_reqsk_init(req, skb, true);
+-
+-	return isn;
+-}
+-#endif
+ 
+ static int mptcp_v6_join_init_req(struct request_sock *req, struct sock *sk,
+ 				  struct sk_buff *skb, bool want_cookie)
+@@ -509,9 +496,6 @@
+ 
+ 	mptcp_request_sock_ipv6_ops = tcp_request_sock_ipv6_ops;
+ 	mptcp_request_sock_ipv6_ops.init_req = mptcp_v6_init_req;
+-#ifdef CONFIG_SYN_COOKIES
+-	mptcp_request_sock_ipv6_ops.cookie_init_seq = mptcp_v6_cookie_init_seq;
+-#endif
+ 
+ 	mptcp_join_request_sock_ipv6_ops = tcp_request_sock_ipv6_ops;
+ 	mptcp_join_request_sock_ipv6_ops.init_req = mptcp_v6_join_init_req;
