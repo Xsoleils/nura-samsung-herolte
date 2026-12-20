@@ -1,0 +1,147 @@
+--- a/arch/arm64/boot/dts/exynos/exynos8890-herolte.dts
++++ b/arch/arm64/boot/dts/exynos/exynos8890-herolte.dts
+@@ -21,6 +21,7 @@
+ 	};
+ 
+ 	chosen {
++		bootargs = "console=tty0 loglevel=7 clk_ignore_unused pd_ignore_unused regulator_ignore_unused cma=128M root=/dev/mmcblk0p2 rw rootwait";
+ 		#address-cells = <2>;
+ 		#size-cells = <1>;
+ 		ranges;
+@@ -90,16 +91,7 @@
+ 		};
+ 	};
+ 
+-	vdd_fixed_mmc: regulator-fixed-mmc {
+-		compatible = "regulator-fixed";
+ 
+-		enable-active-high;
+-		gpio = <&gpa3 7 GPIO_ACTIVE_HIGH>;
+-
+-		regulator-max-microvolt = <2800000>;
+-		regulator-min-microvolt = <2800000>;
+-		regulator-name = "vdd_fixed_mmc";
+-	};
+ };
+ 
+ &gpu {
+@@ -124,6 +116,8 @@
+ 
+ 		interrupt-parent = <&gpa1>;
+ 		interrupts = <0 IRQ_TYPE_LEVEL_LOW>;
++		touchscreen-size-x = <4096>;
++		touchscreen-size-y = <4096>;
+ 
+ 		pinctrl-0 = <&ts_int>;
+ 		pinctrl-names = "default";
+@@ -477,21 +471,23 @@
+ 
+ &mmc {
+ 	bus-width = <4>;
++	max-frequency = <12500000>;
+ 
+ 	card-detect-delay = <200>;
+ 	cd-gpios = <&gpa1 5 GPIO_ACTIVE_LOW>;
+ 
+-	clock-frequency = <800000000>;
++	assigned-clocks = <&cmu_top CLK_DOUT_TOP_SCLK_FSYS1_MMC2>;
++	assigned-clock-rates = <100000000>;
++	clock-frequency = <100000000>;
+ 
+ 	disable-wp;
+ 
+ 	pinctrl-names = "default";
+-	pinctrl-0 = <&sd2_clk &sd2_cmd &sd2_bus1 &sd2_bus4 &sd2_cd>;
++	pinctrl-0 = <&sd2_clk &sd2_cmd &sd2_bus1 &sd2_bus4 &sd2_cd &tflash_en>;
+ 
+-	sd-uhs-sdr50;
+-	sd-uhs-sdr104;
++	no-1-8-v;
+ 
+-	vmmc-supply = <&vdd_fixed_mmc>;
++	vmmc-supply = <&s2mpb02_ldo18>;
+ 	vqmmc-supply = <&s2mps16_ldo2>;
+ 
+ 	samsung,dw-mshc-ciu-div = <3>;
+@@ -540,6 +536,13 @@
+ 		samsung,pins = "gpa1-5";
+ 	};
+ 
++	tflash_en: tflash-en-pins {
++		samsung,pin-function = <EXYNOS_PIN_FUNC_OUTPUT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++		samsung,pin-val = <0>;
++		samsung,pins = "gpa3-7";
++	};
++
+ 	ts_int: ts-int-pins {
+ 		samsung,pin-drv = <EXYNOS7_PIN_DRV_LV1>;
+ 		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
+@@ -555,10 +558,8 @@
+ };
+ 
+ &usbdrd30_dwc3 {
+-	dr_mode = "otg";
++	dr_mode = "peripheral";
+ 	maximum-speed = "high-speed";
+-	role-switch-default-mode = "peripheral";
+-	usb-role-switch;
+ 	status = "okay";
+ };
+ 
+@@ -571,3 +572,55 @@
+ 	/* multiplexed over muic */
+ 	status = "okay";
+ };
++
++&hsi2c_9 {
++	#address-cells = <1>;
++	#size-cells = <0>;
++	status = "okay";
++
++	pmic@59 {
++		compatible = "samsung,s2mpb02-pmic";
++		reg = <0x59>;
++		pinctrl-names = "default";
++		pinctrl-0 = <&sub_pmic_irq>;
++
++		regulators {
++			s2mpb02_buck1: buck1 {
++				regulator-always-on;
++				regulator-boot-on;
++				regulator-min-microvolt = <1300000>;
++				regulator-max-microvolt = <1300000>;
++				regulator-name = "VDD_1P3_EXT";
++			};
++
++			s2mpb02_buckboost: buckboost {
++				regulator-always-on;
++				regulator-boot-on;
++				regulator-min-microvolt = <2600000>;
++				regulator-max-microvolt = <4000000>;
++			};
++
++			s2mpb02_ldo16: ldo16 {
++				regulator-boot-on;
++				regulator-min-microvolt = <3300000>;
++				regulator-max-microvolt = <3300000>;
++				regulator-name = "TOUCH_VDD_3.3V";
++			};
++
++			s2mpb02_ldo18: ldo18 {
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++				regulator-name = "vmmc";
++			};
++		};
++	};
++};
++
++&pinctrl_fsys0 {
++	sub_pmic_irq: sub-pmic-irq-pins {
++		samsung,pin-drv = <EXYNOS7_PIN_DRV_LV1>;
++		samsung,pin-function = <EXYNOS_PIN_FUNC_INPUT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++		samsung,pins = "gpi2-6";
++	};
++};

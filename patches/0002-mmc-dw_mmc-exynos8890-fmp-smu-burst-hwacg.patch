@@ -1,0 +1,100 @@
+--- a/drivers/mmc/host/dw_mmc.c
++++ b/drivers/mmc/host/dw_mmc.c
+@@ -995,6 +995,10 @@
+ 	u32 msize = 0, rx_wmark = 1, tx_wmark, tx_wmark_invers;
+ 	int idx = ARRAY_SIZE(mszs) - 1;
+ 
++	/* Exynos8890 AHB/AXI DMA master supports max 16-beat burst (msize <= 3) */
++	if (of_device_is_compatible(host->dev->of_node, "samsung,exynos8890-dw-mshc-smu"))
++		idx = 3;
++
+ 	/* pio should ship this scenario */
+ 	if (!host->use_dma)
+ 		return;
+@@ -1962,6 +1966,8 @@
+ 	u32 status = host->data_status;
+ 
+ 	if (status & DW_MCI_DATA_ERROR_FLAGS) {
++		dev_err_ratelimited(host->dev, "DATA ERR status=0x%08x idsts64=0x%08x mpsctrl0=0x%08x\n",
++			status, mci_readl(host, IDSTS64), readl(host->regs + 0x120c));
+ 		if (status & SDMMC_INT_DRTO) {
+ 			data->error = -ETIMEDOUT;
+ 		} else if (status & SDMMC_INT_DCRC) {
+@@ -3121,9 +3127,13 @@
+ 			host->dma_64bit_address = 1;
+ 			dev_info(host->dev,
+ 				 "IDMAC supports 64-bit address mode.\n");
+-			if (!dma_set_mask(host->dev, DMA_BIT_MASK(64)))
++			if (of_device_is_compatible(host->dev->of_node, "samsung,exynos8890-dw-mshc-smu")) {
++				dma_set_mask_and_coherent(host->dev, DMA_BIT_MASK(32));
++				dev_info(host->dev, "Exynos8890: forcing 32-bit DMA mask (SWIOTLB)\n");
++			} else if (!dma_set_mask(host->dev, DMA_BIT_MASK(64))) {
+ 				dma_set_coherent_mask(host->dev,
+ 						      DMA_BIT_MASK(64));
++			}
+ 		} else {
+ 			/* host supports IDMAC in 32-bit address mode */
+ 			host->dma_64bit_address = 0;
+--- a/drivers/mmc/host/dw_mmc-exynos.c
++++ b/drivers/mmc/host/dw_mmc-exynos.c
+@@ -5,6 +5,7 @@
+  * Copyright (C) 2012, Samsung Electronics Co., Ltd.
+  */
+ 
++#include <linux/arm-smccc.h>
+ #include <linux/module.h>
+ #include <linux/platform_device.h>
+ #include <linux/clk.h>
+@@ -112,9 +113,19 @@
+ 	if (priv->ctrl_type == DW_MCI_TYPE_EXYNOS5420_SMU ||
+ 		priv->ctrl_type == DW_MCI_TYPE_EXYNOS7_SMU ||
+ 		priv->ctrl_type == DW_MCI_TYPE_EXYNOS7870_SMU) {
++		if (of_device_is_compatible(host->dev->of_node,
++					    "samsung,exynos8890-dw-mshc-smu")) {
++			struct arm_smccc_res res;
++
++			arm_smccc_smc(0xC2001810, 0x8, 0x15741000, 0x0,
++				      0, 0, 0, 0, &res);
++			dev_info(host->dev, "Exynos8890 FMP/SMU bypass SMC ret=%ld\n",
++				 (long)res.a0);
++		}
+ 		mci_writel(host, MPSBEGIN0, 0);
+ 		mci_writel(host, MPSEND0, SDMMC_ENDING_SEC_NR_MAX);
+-		mci_writel(host, MPSCTRL0, SDMMC_MPSCTRL_SECURE_WRITE_BIT |
++		mci_writel(host, MPSCTRL0, SDMMC_MPSCTRL_SECURE_READ_BIT |
++			   SDMMC_MPSCTRL_SECURE_WRITE_BIT |
+ 			   SDMMC_MPSCTRL_NON_SECURE_READ_BIT |
+ 			   SDMMC_MPSCTRL_VALID |
+ 			   SDMMC_MPSCTRL_NON_SECURE_WRITE_BIT);
+@@ -147,6 +158,12 @@
+ 		/* Quirk needed for the ARTPEC-8 SoC */
+ 		host->quirks |= DW_MMC_QUIRK_EXTENDED_TMOUT;
+ 	}
++	if (of_device_is_compatible(host->dev->of_node, "samsung,exynos8890-dw-mshc-smu")) {
++		u32 reg = readl(host->regs + 0x0b4);
++		reg = (reg & ~(0x7 << 24)) | (0x7 << 24);
++		writel(reg, host->regs + 0x0b4);
++		host->quirks |= DW_MMC_QUIRK_EXTENDED_TMOUT;
++	}
+ 
+ 	host->bus_hz /= (priv->ciu_div + 1);
+ 
+@@ -334,6 +351,18 @@
+ 	unsigned int wanted = ios->clock;
+ 	u32 timing = ios->timing, clksel;
+ 
++	if (ios->power_mode == MMC_POWER_UP)
++		dw_mci_exynos_config_smu(host);
++
++	if (of_device_is_compatible(host->dev->of_node, "samsung,exynos8890-dw-mshc-smu")) {
++		u32 fcs = readl(host->regs + 0x0b0);
++		if (ios->clock > 400000)
++			fcs |= BIT(4);
++		else
++			fcs &= ~BIT(4);
++		writel(fcs, host->regs + 0x0b0);
++	}
++
+ 	switch (timing) {
+ 	case MMC_TIMING_MMC_HS400:
+ 		/* Update tuned sample timing */
